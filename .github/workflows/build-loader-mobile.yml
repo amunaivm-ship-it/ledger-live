@@ -90,9 +90,7 @@ jobs:
             -scheme ledgerlivemobile \
             -configuration Staging \
             -sdk iphonesimulator \
-            -arch arm64 \
-            ARCHS=arm64 \
-            ONLY_ACTIVE_ARCH=YES \
+            -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_IDENTITY="" \
             -derivedDataPath ios/build \
