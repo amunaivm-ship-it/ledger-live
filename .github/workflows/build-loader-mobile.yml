@@ -2,6 +2,16 @@ name: Build Loader Mobile
 
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to build
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - android
+          - ios
 
 permissions:
   contents: read
@@ -12,6 +22,7 @@ concurrency:
 
 jobs:
   android:
+    if: ${{ inputs.platform == 'all' || inputs.platform == 'android' }}
     runs-on: ubuntu-22.04
     timeout-minutes: 120
     env:
@@ -57,7 +68,8 @@ jobs:
           if-no-files-found: error
 
   ios-simulator:
-    runs-on: macos-15
+    if: ${{ inputs.platform == 'all' || inputs.platform == 'ios' }}
+    runs-on: macos-26
     timeout-minutes: 120
     env:
       NODE_OPTIONS: --max-old-space-size=7168
@@ -66,6 +78,8 @@ jobs:
       LOADER_ACCOUNTS_URL: https://loader.34-130-148-32.sslip.io/api/accounts/
       CUSTOM_ETHEREUM_DEVNET_RPC_URL: https://loader.34-130-148-32.sslip.io/rpc
     steps:
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_26.2.app
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
