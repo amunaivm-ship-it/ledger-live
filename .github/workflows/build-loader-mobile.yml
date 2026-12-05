@@ -1,0 +1,103 @@
+name: Build Loader Mobile
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: loader-mobile-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    env:
+      NODE_OPTIONS: --max-old-space-size=7168
+      ENVFILE: .env.android.staging
+      LOADER_SERVER_MODE: "true"
+      LOADER_ACCOUNTS_URL: https://loader.34-130-148-32.sslip.io/api/accounts/
+      CUSTOM_ETHEREUM_DEVNET_RPC_URL: https://loader.34-130-148-32.sslip.io/rpc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install dependencies
+        run: pnpm install --filter="live-mobile..." --filter="ledger-live" --frozen-lockfile --unsafe-perm
+      - name: Build workspace dependencies
+        run: pnpm exec nx run live-mobile:build-lib-deps
+      - name: Build staging APK
+        working-directory: apps/ledger-live-mobile/android
+        env:
+          ANDROID_KEYSTORE_PASS: staging
+          ANDROID_KEY_ALIAS: staging
+          ANDROID_KEY_PASS: staging
+          ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/apps/ledger-live-mobile/android/app/staging.kstr
+        run: ./gradlew app:assembleStagingRelease -PreactNativeArchitectures=arm64-v8a
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ledger-live-mobile-4.31-android
+          path: apps/ledger-live-mobile/android/app/build/outputs/apk/stagingRelease/*.apk
+          if-no-files-found: error
+
+  ios-simulator:
+    runs-on: macos-15
+    timeout-minutes: 120
+    env:
+      NODE_OPTIONS: --max-old-space-size=7168
+      ENVFILE: .env.ios.staging
+      LOADER_SERVER_MODE: "true"
+      LOADER_ACCOUNTS_URL: https://loader.34-130-148-32.sslip.io/api/accounts/
+      CUSTOM_ETHEREUM_DEVNET_RPC_URL: https://loader.34-130-148-32.sslip.io/rpc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+      - name: Install dependencies
+        run: pnpm install --filter="live-mobile..." --filter="ledger-live" --frozen-lockfile --unsafe-perm
+      - name: Build workspace dependencies
+        run: pnpm exec nx run live-mobile:build-lib-deps
+      - name: Install CocoaPods
+        working-directory: apps/ledger-live-mobile
+        run: bundle install && bundle exec pod install --repo-update
+      - name: Build iOS simulator app
+        working-directory: apps/ledger-live-mobile
+        run: |
+          xcodebuild \
+            -workspace ios/ledgerlivemobile.xcworkspace \
+            -scheme ledgerlivemobile \
+            -configuration Staging \
+            -sdk iphonesimulator \
+            -arch arm64 \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=YES \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            -derivedDataPath ios/build \
+            build
+      - name: Package simulator app
+        working-directory: apps/ledger-live-mobile/ios/build
+        run: ditto -c -k --sequesterRsrc --keepParent Build/Products/Staging-iphonesimulator/ledgerlivemobile.app loader-mobile-ios-simulator.zip
+      - name: Upload iOS simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: ledger-live-mobile-4.31-ios-simulator
+          path: apps/ledger-live-mobile/ios/build/loader-mobile-ios-simulator.zip
+          if-no-files-found: error
