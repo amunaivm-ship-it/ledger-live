@@ -12,16 +12,12 @@ import { AnalyticsContextProvider } from "~/analytics/AnalyticsContext";
 import { StartupTimeMarker } from "../../StartupTimeMarker";
 import { useSuppressQ2TourForNewUsers } from "LLM/features/Q2WalletV4Tour/hooks/useSuppressQ2TourForNewUsers";
 import { useSuppressQ3TourForNewUsers } from "LLM/features/Q3WalletV4Tour/hooks/useSuppressQ3TourForNewUsers";
-import { LoaderServerFooter } from "~/components/LoaderServerFooter";
 
 export default function RootNavigator() {
   const hasCompletedOnboarding = useSelector(hasCompletedOnboardingSelector);
   useSuppressQ2TourForNewUsers();
   useSuppressQ3TourForNewUsers();
   const goToOnboarding = !hasCompletedOnboarding && !Config.SKIP_ONBOARDING;
-  const loaderServerModeEnabled =
-    Config.LOADER_SERVER_MODE === "true" || Boolean(Config.CUSTOM_ETHEREUM_DEVNET_RPC_URL);
-
   return (
     <>
       <StartupTimeMarker>
@@ -47,7 +43,6 @@ export default function RootNavigator() {
           </Stack.Navigator>
         </AnalyticsContextProvider>
       </StartupTimeMarker>
-      {loaderServerModeEnabled ? <LoaderServerFooter /> : null}
     </>
   );
 }
