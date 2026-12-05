@@ -54,7 +54,6 @@ const queryClient = new QueryClient();
 
 const InnerApp = () => {
   const [reloadEnabled, setReloadEnabled] = useState(true);
-
   useResetTimeRangeOnGraphRework();
 
   useEffect(() => {
