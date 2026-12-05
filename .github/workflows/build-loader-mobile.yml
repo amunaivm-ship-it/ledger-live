@@ -31,6 +31,12 @@ jobs:
         with:
           distribution: zulu
           java-version: "17"
+      - name: Install Android NDK and accept licenses
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "ndk;28.0.12674087" \
+            "cmake;3.22.1"
       - name: Install dependencies
         run: pnpm install --filter="live-mobile..." --filter="ledger-live" --frozen-lockfile --unsafe-perm
       - name: Build workspace dependencies
@@ -73,9 +79,9 @@ jobs:
         run: pnpm install --filter="live-mobile..." --filter="ledger-live" --frozen-lockfile --unsafe-perm
       - name: Build workspace dependencies
         run: pnpm exec nx run live-mobile:build-lib-deps
-      - name: Install CocoaPods
+      - name: Verify CocoaPods installation
         working-directory: apps/ledger-live-mobile
-        run: bundle install && bundle exec pod install --repo-update
+        run: test -f ios/Pods/Manifest.lock
       - name: Build iOS simulator app
         working-directory: apps/ledger-live-mobile
         run: |
