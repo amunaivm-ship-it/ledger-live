@@ -213,9 +213,13 @@ export function LoaderServerFooter() {
 const styles = StyleSheet.create({
   toggle: {
     position: "absolute",
-    zIndex: 1000,
-    right: 6,
-    bottom: 6,
+    zIndex: 10000,
+    right: 12,
+    bottom: 96,
+    minWidth: 72,
+    minHeight: 32,
+    alignItems: "center",
+    justifyContent: "center",
     borderWidth: 1,
     borderColor: "#475569",
     borderRadius: 8,
